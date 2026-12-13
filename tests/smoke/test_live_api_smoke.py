@@ -316,3 +316,86 @@ def test_live_suno_prompt_mode_submit_smoke() -> None:
     assert submission.task_id
     assert status is not None
     assert status.task_id == submission.task_id
+
+
+def _nano_banana_3_cases(source):
+    return [
+        (RawUserRequest(
+            model_key="nano-banana-3",
+            prompt="Square product photo. One red ceramic mug on the left and one blue ball on "
+                   "the right, separated by a gap on an empty cream tabletop. No text.",
+            options={"aspect_ratio": "1:1", "output_format": "png"},
+        ), 4, 1),
+        (RawUserRequest(
+            model_key="nano-banana-3-layer-decomposition", images=[source],
+            options={"num_layers": 3, "layer_prompts": ["empty cream tabletop", "red mug", "blue ball"]},
+        ), 12, 3),
+        (RawUserRequest(
+            model_key="nano-banana-3-segment", images=[source], options={"objects": ["red mug"]},
+        ), 4, 1),
+        (RawUserRequest(
+            model_key="nano-banana-3-upscale", images=[source], options={"output_format": "png"},
+        ), 6, 1),
+    ]
+
+
+def test_live_nano_banana_3_family(tmp_path):
+    """Opt-in paid chain. Stop on the first discrepancy and never resubmit a task."""
+    from PIL import Image
+    from kie_api import (
+        build_submission_payload, create_run_artifact, download_output_file,
+        get_credit_balance, run_preflight,
+    )
+    from kie_api.artifacts.models import ArtifactSource, RunArtifactCreateRequest
+
+    _require_live_smoke()
+    if os.getenv("KIE_SMOKE_ALLOW_SUBMIT") != "1" or os.getenv("KIE_SMOKE_NB3_FAMILY") != "1":
+        pytest.skip("Set KIE_SMOKE_ALLOW_SUBMIT and KIE_SMOKE_NB3_FAMILY to 1 for four paid jobs.")
+    settings = KieSettings.from_env()
+    registry = load_registry()
+    remaining = 26
+    source = tmp_path / "source.png"
+    for request, expected, count in _nano_banana_3_cases(source):
+        balance = get_credit_balance(settings).available_credits
+        assert balance is not None and balance >= expected
+        preflight = run_preflight(
+            request, registry=registry, settings=settings, remaining_credits=min(remaining, balance),
+            confirmation_granted=True,
+        )
+        assert preflight.can_submit and preflight.estimated_cost.estimated_credits == expected
+        prepared = prepare_request_for_submission(request, registry=registry, settings=settings)
+        payload = build_submission_payload(prepared, registry=registry, settings=settings)
+        assert payload["model"] == request.model_key
+        task = submit_prepared_request(prepared, registry=registry, settings=settings)
+        result = wait_for_task(task.task_id, model_key=request.model_key, settings=settings,
+                               registry=registry, timeout_seconds=600).final_status
+        assert result is not None and result.state == "succeeded"
+        usage = result.raw_response["data"].get("creditsConsumed")
+        print(request.model_key, "outputs", len(result.output_urls), "credits", usage)
+        assert usage is not None and float(usage) == expected
+        remaining -= expected
+        assert len(result.output_urls) == count
+        outputs = []
+        dimensions = set()
+        for index, url in enumerate(result.output_urls):
+            path = source if request.model_key == "nano-banana-3" else tmp_path / f"{request.model_key}-{index}.png"
+            download_output_file(url, str(path), settings=settings)
+            with Image.open(path) as image:
+                assert image.format == "PNG"
+                dimensions.add(image.size)
+                alpha = image.convert("RGBA").getchannel("A").getextrema()
+                print("image", index, image.size, image.mode, "alpha", alpha)
+                if index or request.model_key.endswith("-segment"):
+                    assert alpha[0] == 0 and alpha[1] > 0
+                elif count > 1:
+                    assert alpha == (255, 255)
+                if request.model_key.endswith("-upscale"):
+                    with Image.open(source) as original:
+                        assert image.width > original.width and image.height > original.height
+            outputs.append(ArtifactSource(kind="image", role="output", source_path=str(path)))
+        assert len(dimensions) == 1
+        run = create_run_artifact(RunArtifactCreateRequest(
+            status="succeeded", model_key=request.model_key, outputs=outputs,
+        ), output_root=tmp_path / "artifacts")
+        assert len(run.outputs) == count
+    assert remaining == 0

@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Mapping, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..adapters.market import collect_market_output_urls
 from ..config import KieSettings
 from ..exceptions import CallbackVerificationError
 
@@ -29,19 +30,10 @@ class CallbackEvent(BaseModel):
 
 def parse_callback_event(payload: Dict[str, Any]) -> CallbackEvent:
     data = payload.get("data") or payload
-    urls = (
-        data.get("outputs")
-        or data.get("output_urls")
-        or data.get("resultUrl")
-        or data.get("resultUrls")
-        or []
-    )
-    if isinstance(urls, str):
-        urls = [urls]
     return CallbackEvent(
         task_id=data.get("taskId") or data.get("task_id") or payload.get("taskId"),
         status=data.get("status") or data.get("taskStatus") or data.get("state"),
-        output_urls=[url for url in urls if isinstance(url, str)],
+        output_urls=collect_market_output_urls(data),
         raw_payload=payload,
     )
 

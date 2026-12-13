@@ -1,0 +1,94 @@
+key: nano-banana-3-upscale
+label: Nano Banana 3 Upscale
+family: market
+provider_model: nano-banana-3-upscale
+task_modes:
+- image_edit
+inputs:
+  image:
+    required_min: 1
+    required_max: 1
+  video:
+    required_min: 0
+    required_max: 0
+  audio:
+    required_min: 0
+    required_max: 0
+input_constraints:
+  image_formats:
+  - jpeg
+  - png
+  image_max_mb: 50
+  image_max_dimension_px: 16384
+  image_min_dimension_px: 16
+  image_aspect_ratio_min: 0.125
+  image_aspect_ratio_max: 8
+options:
+  resolution:
+    type: enum
+    allowed:
+    - 2K
+    - 4K
+    - 8K
+    default: 2K
+  output_format:
+    type: enum
+    allowed:
+    - auto
+    - jpeg
+    - png
+    - webp
+    default: auto
+prompt:
+  required: false
+  enhancement_supported: false
+  enhancement_default_policy: 'off'
+defaults: {}
+transport:
+  endpoint_family: market
+  create_path: /api/v1/jobs/createTask
+  status_path: /api/v1/jobs/recordInfo
+  callback_supported: true
+  image_input_field: image_url
+verification:
+  verified_from:
+  - live_page_api_surface
+  - docs_kie_secondary
+  verified_on: '2026-12-13'
+  verification_notes:
+  - https://kie.ai/nano-banana-3?model=nano-banana-3-upscale
+  - https://docs.kie.ai/market/google/nano-banana-3-upscale
+  - One image preserving aspect. Input sides 16 to 16384 px, at most 67108864 pixels. Auto returns JPEG.
+  field_provenance:
+    key: inferred
+    label: inferred
+    family: inferred
+    provider_model: verified_docs
+    task_modes: inferred
+    inputs.image.required_min: verified_live
+    inputs.image.required_max: verified_live
+    inputs.video.required_min: verified_live
+    inputs.video.required_max: verified_live
+    inputs.audio.required_min: inferred
+    inputs.audio.required_max: inferred
+    input_constraints.image_formats: verified_live
+    input_constraints.image_max_mb: verified_live
+    input_constraints.image_max_dimension_px: verified_docs
+    input_constraints.image_min_dimension_px: verified_live
+    input_constraints.image_aspect_ratio_min: verified_live
+    input_constraints.image_aspect_ratio_max: verified_live
+    options.resolution.type: inferred
+    options.resolution.allowed: verified_live
+    options.resolution.default: verified_live
+    options.output_format.type: inferred
+    options.output_format.allowed: verified_live
+    options.output_format.default: verified_live
+    prompt.required: verified_live
+    prompt.enhancement_supported: inferred
+    prompt.enhancement_default_policy: inferred
+    defaults: inferred
+    transport.endpoint_family: verified_docs
+    transport.create_path: verified_docs
+    transport.status_path: verified_docs
+    transport.callback_supported: verified_docs
+    transport.image_input_field: verified_docs

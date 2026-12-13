@@ -92,6 +92,7 @@ class OptionType(StrEnum):
     INT_RANGE = "int_range"
     NUMBER_RANGE = "number_range"
     STRING = "string"
+    STRING_LIST = "string_list"
 
 
 class ProvenanceStatus(StrEnum):

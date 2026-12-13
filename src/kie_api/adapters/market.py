@@ -87,7 +87,11 @@ def build_market_submission_payload(request: NormalizedRequest, spec: ModelSpec)
     elif request.task_mode in {TaskMode.TEXT_TO_IMAGE, TaskMode.IMAGE_EDIT}:
         if request.images:
             image_input_field = spec.transport.image_input_field or "image_input"
-            input_payload[image_input_field] = [media.url or media.path for media in request.images]
+            urls = [media.url or media.path for media in request.images]
+            input_payload[image_input_field] = urls[0] if image_input_field == "image_url" else urls
+        if request.model_key == "nano-banana-3" and request.videos:
+            video = request.videos[0]
+            input_payload["video_url"] = video.url or video.path
     elif request.task_mode in {TaskMode.TEXT_TO_VIDEO, TaskMode.IMAGE_TO_VIDEO}:
         if request.images:
             input_payload["image_urls"] = [media.url or media.path for media in request.images]
@@ -243,7 +247,7 @@ def normalize_market_status_response(
         provider_message=payload.get("msg") or payload.get("message"),
         provider_status=provider_status_text,
         progress=_coerce_progress(data.get("progress") or data.get("percent")),
-        output_urls=_collect_output_urls(data),
+        output_urls=collect_market_output_urls(data),
         error_message=(
             data.get("errorMessage")
             or data.get("error_message")
@@ -301,64 +305,42 @@ def normalize_market_credit_response(
     )
 
 
-def _collect_output_urls(data: Dict[str, Any]) -> List[str]:
+def collect_market_output_urls(data: Dict[str, Any]) -> List[str]:
+    """Keep positions within a result list, ignoring mirrors in other fields."""
     urls: List[str] = []
-    for key in (
-        "output",
-        "outputs",
-        "outputUrl",
-        "output_url",
-        "outputUrls",
-        "output_urls",
-        "resultUrl",
-        "result_url",
-        "resultUrls",
-        "result_urls",
-        "firstFrameUrl",
-        "first_frame_url",
-        "lastFrameUrl",
-        "last_frame_url",
-        "imageUrls",
-        "videoUrl",
-    ):
-        value = data.get(key)
+    seen = set()
+
+    def append_group(value: Any) -> None:
         if isinstance(value, str):
-            urls.append(value)
-        elif isinstance(value, list):
-            urls.extend(item for item in value if isinstance(item, str))
-    result_json = data.get("resultJson") or data.get("result_json")
-    if isinstance(result_json, str) and result_json.strip():
-        try:
-            parsed = json.loads(result_json)
-        except json.JSONDecodeError:
-            parsed = None
-        if isinstance(parsed, dict):
-            urls.extend(_collect_output_urls(parsed))
-        elif isinstance(parsed, list):
-            urls.extend(item for item in parsed if isinstance(item, str))
-    elif isinstance(result_json, dict):
-        urls.extend(_collect_output_urls(result_json))
-    elif isinstance(result_json, list):
-        urls.extend(item for item in result_json if isinstance(item, str))
-    result_object = data.get("resultObject") or data.get("result_object")
-    if isinstance(result_object, str) and result_object.strip():
-        try:
-            parsed_object = json.loads(result_object)
-        except json.JSONDecodeError:
-            parsed_object = None
-        if isinstance(parsed_object, dict):
-            urls.extend(_collect_output_urls(parsed_object))
-        elif isinstance(parsed_object, list):
-            urls.extend(item for item in parsed_object if isinstance(item, str))
-    elif isinstance(result_object, dict):
-        urls.extend(_collect_output_urls(result_object))
-    elif isinstance(result_object, list):
-        urls.extend(item for item in result_object if isinstance(item, str))
-    deduped: List[str] = []
-    for url in urls:
-        if url not in deduped:
-            deduped.append(url)
-    return deduped
+            value = [value]
+        if isinstance(value, list):
+            group = [item for item in value if isinstance(item, str) and item.strip()]
+            urls.extend(item for item in group if item not in seen)
+            seen.update(group)
+
+    # A summary may have only one URL. Preserve nested ordering and include
+    # distinct extra URLs so callback host checks also cover those fields.
+    def append_nested(result: Any) -> None:
+        if isinstance(result, str):
+            try:
+                result = json.loads(result)
+            except json.JSONDecodeError:
+                return
+        if isinstance(result, dict):
+            append_group(collect_market_output_urls(result))
+        elif isinstance(result, list):
+            append_group(result)
+
+    append_nested(data.get("resultJson") or data.get("result_json"))
+    for key in (
+        "resultUrls", "result_urls", "outputs", "outputUrls", "output_urls",
+        "firstFrameUrl", "first_frame_url", "lastFrameUrl", "last_frame_url",
+        "imageUrls", "output", "outputUrl", "output_url", "resultUrl", "result_url", "videoUrl",
+    ):
+        append_group(data.get(key))
+    # Seedance exposes alternate encodings after the primary video and frames.
+    append_nested(data.get("resultObject") or data.get("result_object"))
+    return urls
 
 
 def _coerce_progress(value: Any) -> Optional[float]:

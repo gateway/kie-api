@@ -12,7 +12,7 @@ from kie_api.registry.loader import load_latest_pricing_snapshot, load_model_spe
 def test_registry_loads_verified_model_specs() -> None:
     registry = load_registry()
 
-    assert len(registry.model_specs) == 24
+    assert len(registry.model_specs) == 28
     assert registry.get_model("nano-banana-pro").inputs["image"].required_max == 8
     assert registry.get_model("nano-banana-2").inputs["image"].required_max == 14
     assert registry.get_model("gpt-image-2-image-to-image").inputs["image"].required_max == 16
@@ -224,8 +224,8 @@ def test_registry_can_load_bundled_package_specs() -> None:
 def test_latest_pricing_snapshot_loads_from_package_resources() -> None:
     snapshot = load_latest_pricing_snapshot()
 
-    assert snapshot.version == "2026-11-10-gpt-image-2-6-market-page"
-    assert snapshot.released_on == "2026-11-10"
+    assert snapshot.version == "2026-12-13-site-pricing-page"
+    assert snapshot.released_on == "2026-12-13"
     assert any(rule.model_key == "kling-3.0-t2v" for rule in snapshot.rules)
     assert any(rule.model_key == "gpt-image-2-image-to-image" for rule in snapshot.rules)
     assert any(rule.model_key == "gpt-image-2-text-to-image" for rule in snapshot.rules)
@@ -323,3 +323,24 @@ def test_bundled_model_spec_sync_check_passes() -> None:
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def test_nano_banana_3_packaged_resources_match_source() -> None:
+    root = Path(__file__).resolve().parents[1] / "specs"
+    bundled = resources.files("kie_api").joinpath("resources")
+    cards = list((root / "models").glob("nano_banana_3*.yaml"))
+    assert len(cards) == 4
+    for path in cards:
+        spec = load_model_spec_file(path)
+        packaged = bundled.joinpath("specs", "models", path.name)
+        assert spec == load_model_spec_file(packaged)
+        assert spec == type(spec).model_validate_json(spec.model_dump_json())
+        profiles = spec.prompt.default_profile_keys_by_input_pattern
+        if spec.key == "nano-banana-3-upscale":
+            assert not profiles and not spec.prompt.required
+            continue
+        assert profiles
+        for key in profiles.values():
+            for name in ("metadata.yaml", "prompt.md"):
+                source = root / "prompt_profiles" / key / name
+                assert source.read_bytes() == bundled.joinpath("prompt_profiles", key, name).read_bytes()
