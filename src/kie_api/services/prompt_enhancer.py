@@ -206,6 +206,8 @@ def _detect_input_pattern(request: NormalizedRequest) -> PromptInputPattern:
         return PromptInputPattern.MUSIC_PROMPT
     if request.task_mode == TaskMode.MOTION_CONTROL:
         return PromptInputPattern.MOTION_CONTROL
+    if request.model_key == "nano-banana-3" and request.videos:
+        return PromptInputPattern.MULTIMODAL_REFERENCE
     if request.task_mode == TaskMode.IMAGE_EDIT:
         return PromptInputPattern.IMAGE_EDIT
     if request.task_mode == TaskMode.REFERENCE_TO_VIDEO:

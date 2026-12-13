@@ -351,3 +351,35 @@ def test_prepare_request_uses_unique_upload_names_for_same_basename(tmp_path: Pa
     _, second_name = upload_client.stream_calls[1]
     assert first_name != second_name
     assert first_prepared.normalized_request.images[0].url != second_prepared.normalized_request.images[0].url
+
+
+@pytest.mark.parametrize("key,field", [
+    ("nano-banana-3", "mask_url"),
+    ("nano-banana-3-segment", "marked_image_url"),
+])
+def test_nano_banana_3_auxiliary_image_upload(key, field):
+    uploader = DummyUploadClient()
+    source = "https://example.org/aux.png"
+    prepared = prepare_request_for_submission(RawUserRequest(
+        model_key=key, images=["https://tempfile.redpandaai.co/source.png"],
+        prompt="isolate the tree", options={field: source},
+    ), upload_client=uploader)
+    assert uploader.url_calls[0][0] == source
+    assert build_submission_payload(prepared)["input"][field] == prepared.upload_results[0].download_url
+
+
+def test_nano_banana_3_video_and_local_image(tmp_path):
+    from PIL import Image
+
+    uploader = DummyUploadClient()
+    source = tmp_path / "source.png"
+    Image.new("RGB", (64, 64)).save(source)
+    video = "https://youtube.com.example.org/video.mov"
+    prepared = prepare_request_for_submission(RawUserRequest(
+        model_key="nano-banana-3", prompt="reference", images=[source], videos=[video],
+    ), upload_client=uploader)
+    assert len(uploader.stream_calls) == len(uploader.url_calls) == 1
+    assert uploader.url_calls[0][0] == video
+    data = build_submission_payload(prepared)["input"]
+    assert data["image_input"] == [prepared.upload_results[0].download_url]
+    assert data["video_url"] == prepared.upload_results[1].download_url

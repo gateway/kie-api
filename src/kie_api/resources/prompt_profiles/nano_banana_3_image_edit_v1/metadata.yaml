@@ -1,0 +1,13 @@
+key: nano_banana_3_image_edit_v1
+label: Nano Banana 3 Image Edit
+version: v1
+applies_to_models:
+- nano-banana-3
+applies_to_task_modes:
+- image_edit
+applies_to_input_patterns:
+- image_edit
+- multimodal_reference
+variables:
+- user_prompt
+source: builtin

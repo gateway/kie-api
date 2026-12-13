@@ -750,12 +750,18 @@ def _build_generic_image_resolution_rule(
     if not image_rows:
         return None
 
-    base = _select_resolution_row(image_rows, "1k") or image_rows[0]
+    nano3 = spec.key.startswith("nano-banana-3")
+    tiers = ("1k", "2k", "4k")
+    if nano3:
+        tiers = tuple(tier.lower() for tier in spec.options["resolution"].allowed)
+        if any(not _select_resolution_row(image_rows, tier) for tier in tiers):
+            return None
+    base = _select_resolution_row(image_rows, tiers[0]) or image_rows[0]
     if base.credit_price in (None, 0):
         return None
 
     multipliers: Dict[str, float] = {}
-    for resolution in ("1k", "2k", "4k"):
+    for resolution in tiers:
         row = _select_resolution_row(image_rows, resolution)
         if row and row.credit_price is not None:
             multipliers[resolution] = _ratio(row.credit_price, base.credit_price)
@@ -764,14 +770,16 @@ def _build_generic_image_resolution_rule(
         f"Observed from https://api.kie.ai/client/v1/model-pricing/page on {observed_at}.",
         "Mapped by matching KIE pricing rows to the model registry and image resolution labels.",
     ]
-    if set(multipliers) != {"1k", "2k", "4k"}:
+    if nano3:
+        notes.append("Billed per returned image at the selected resolution.")
+    if set(multipliers) != set(tiers):
         notes.append("KIE pricing rows did not expose every common 1K/2K/4K resolution tier.")
 
     return _with_row_provenance(
         PricingRule(
             model_key=spec.key,
             pricing_status="observed_site_pricing",
-            billing_unit="request",
+            billing_unit="image" if nano3 else "request",
             provider=base.provider,
             interface_type=base.interface_type,
             anchor_url=base.anchor,
@@ -797,6 +805,11 @@ def _rows_matching_model_spec(rows: List[PricingCatalogRow], spec: ModelSpec) ->
     matches = []
     for row in rows:
         row_model = _anchor_model_value(row.anchor)
+        # All four Nano Banana 3 variants share one market URL.
+        if spec.key.startswith("nano-banana-3"):
+            if (row_model or row.model_description.split(",")[0].strip()) == spec.provider_model:
+                matches.append(row)
+            continue
         if row_model and row_model in {spec.key, spec.provider_model}:
             matches.append(row)
             continue
@@ -823,7 +836,7 @@ def _normalize_match_text(value: str) -> str:
 
 def _row_resolution(row: PricingCatalogRow) -> Optional[str]:
     description = row.model_description.lower()
-    for resolution in ("1k", "2k", "4k"):
+    for resolution in ("1k", "2k", "4k", "8k"):
         if re.search(rf"(^|[^a-z0-9]){resolution}([^a-z0-9]|$)", description):
             return resolution
     return None

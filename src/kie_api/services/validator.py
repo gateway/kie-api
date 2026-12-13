@@ -16,6 +16,7 @@ from ..models import (
     ValidationResult,
 )
 from ..registry.loader import SpecRegistry
+from . import nano_banana_3
 
 SEEDANCE_MODEL_KEYS = {
     "seedance-2.0",
@@ -40,6 +41,9 @@ class RequestValidator:
         warning_details: List[ValidationMessage] = []
         impossible_inputs = gpt26.validate_edit_roles(normalized)
         is_gpt26 = request.model_key in gpt26.MODEL_KEYS
+
+        if spec.key in nano_banana_3.MODELS:
+            nano_banana_3.validate(normalized, spec, impossible_inputs, missing_inputs)
 
         if request.task_mode not in spec.task_modes:
             impossible_inputs.append(
@@ -603,6 +607,22 @@ class RequestValidator:
                                 value,
                             )
                         )
+            elif option_spec.type == OptionType.STRING_LIST:
+                if (
+                    not isinstance(value, list)
+                    or (option_spec.min is not None and len(value) < option_spec.min)
+                    or (option_spec.max is not None and len(value) > option_spec.max)
+                    or any(
+                        not isinstance(item, str) or not item.strip()
+                        or (option_spec.max_chars is not None and len(item) > option_spec.max_chars)
+                        for item in value
+                    )
+                ):
+                    impossible_inputs.append(self._invalid_option(
+                        option_name, "invalid_string_list",
+                        f"{option_name} requires a list of nonblank strings within the specified "
+                        f"count and character limits.", value,
+                    ))
             elif option_spec.type == OptionType.STRING:
                 if not isinstance(value, str):
                     impossible_inputs.append(
@@ -627,7 +647,7 @@ class RequestValidator:
             impossible_inputs.extend(gpt26.validate_request_options(normalized, spec))
 
         for option_name in normalized.options:
-            if option_name not in spec.options:
+            if option_name not in spec.options and spec.key not in nano_banana_3.MODELS:
                 if is_gpt26:
                     impossible_inputs.append(self._invalid_option(
                         option_name,

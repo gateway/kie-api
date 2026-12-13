@@ -1,0 +1,12 @@
+key: nano_banana_3_text_to_image_v1
+label: Nano Banana 3 Text To Image
+version: v1
+applies_to_models:
+- nano-banana-3
+applies_to_task_modes:
+- text_to_image
+applies_to_input_patterns:
+- prompt_only
+variables:
+- user_prompt
+source: builtin

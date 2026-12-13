@@ -628,6 +628,15 @@ def test_build_supported_model_snapshot_maps_live_pricing_rows() -> None:
         )
         for item in row_payloads
     ]
+    for suffix in ("", "-layer-decomposition", "-segment", "-upscale"):
+        for tier, credits in (("8K", 18), ("4K", 9), ("2K", 6), ("1K", 4)):
+            if suffix == "-upscale" and tier == "1K":
+                continue
+            rows.append(PricingCatalogRow(
+                model_description=f"nano-banana-3{suffix}, {tier}",
+                interface_type="image", credit_price_text=str(credits),
+                usd_price_text=str(credits * 0.005), anchor="https://kie.ai/nano-banana-3",
+            ))
     capture = PricingCatalogCapture(
         page_url="https://kie.ai/pricing",
         api_base_url="https://api.kie.ai",
@@ -696,8 +705,33 @@ def test_build_supported_model_snapshot_maps_live_pricing_rows() -> None:
         for flavor in ("flare", "sunburst")
         for mode in ("text-to-image", "image-to-image")
     )
+    assert rules["nano-banana-3-upscale"].base_credits == 6
+    assert rules["nano-banana-3-layer-decomposition"].multipliers["resolution"]["8k"] == 4.5
+    assert len(rules["nano-banana-3"].source_row_labels) == 4
     assert "gpt-image-2-text-to-image" in snapshot.priced_model_keys
     assert any(
         row["model_description"] == "gpt image 2, text-to-image, experimental tier"
         for row in snapshot.unmapped_source_rows
     )
+
+
+def test_nano_banana_refresh_requires_all_tiers():
+    from kie_api.registry.loader import load_registry
+    from kie_api.services.pricing_refresh import _build_generic_image_resolution_rule
+
+    registry = load_registry()
+    for key in ("nano-banana-3", "nano-banana-3-layer-decomposition",
+                "nano-banana-3-upscale", "nano-banana-3-segment"):
+        spec = registry.get_model(key)
+        rates = {"1K": 4, "2K": 6, "4K": 9, "8K": 18}
+        if key.endswith("-upscale"):
+            del rates["1K"]
+        rows = [
+            PricingCatalogRow(model_description=f"{key}, {tier}", interface_type="image",
+                              credit_price_text=str(rate), usd_price_text=str(rate * .005))
+            for tier, rate in rates.items()
+        ]
+        assert _build_generic_image_resolution_rule(spec, rows[:-1], observed_at="2026-12-13") is None
+        rule = _build_generic_image_resolution_rule(spec, rows, observed_at="2026-12-13")
+        for tier, rate in rates.items():
+            assert rule.base_credits * rule.multipliers["resolution"][tier.lower()] == rate

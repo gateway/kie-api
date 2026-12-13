@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 
 from .. import _gpt_image_2_6 as gpt26
 from ..config import KieSettings
-from ..enums import ValidationState
+from ..enums import MediaType, ValidationState
 from ..exceptions import RequestPreparationError
 from ..models import (
     MediaReference,
@@ -23,6 +23,7 @@ from ..models import (
 from ..registry.loader import SpecRegistry
 from ..services.normalizer import RequestNormalizer
 from ..services.validator import RequestValidator
+from .nano_banana_3 import IMAGE_OPTIONS, MODELS as NANO_BANANA_3_MODELS, youtube_reference
 from ..clients.upload import UploadClient
 
 
@@ -46,7 +47,7 @@ class RequestPreparationService:
     def prepare(self, request: ReadyRequest) -> PreparedRequest:
         normalized = self._resolve_ready_request(request)
         # Normalized and caller-supplied ready requests also reach this boundary.
-        if normalized.model_key in gpt26.MODEL_KEYS and not isinstance(request, RawUserRequest):
+        if normalized.model_key in (gpt26.MODEL_KEYS | NANO_BANANA_3_MODELS) and not isinstance(request, RawUserRequest):
             normalized = _require_ready_validation(RequestValidator(self.registry).validate(normalized))
         _require_supported_edit_roles(normalized)
         prepared_request = normalized.model_copy(deep=True)
@@ -65,12 +66,24 @@ class RequestPreparationService:
             reused_media=reused_media,
             allow_provider_assets=prepared_request.model_key == "seedance-2.5",
         )
-        prepared_request.videos = self._prepare_media_list(
-            prepared_request.videos,
-            upload_results=upload_results,
-            reused_media=reused_media,
-            allow_provider_assets=prepared_request.model_key == "seedance-2.5",
-        )
+        auxiliary = IMAGE_OPTIONS.get(prepared_request.model_key)
+        if auxiliary and prepared_request.options.get(auxiliary):
+            image = MediaReference.from_value(prepared_request.options[auxiliary], MediaType.IMAGE)
+            if not image.url:
+                raise RequestPreparationError(f"{auxiliary} requires an image URL.")
+            uploaded = self._prepare_media_list(
+                [image], allow_provider_assets=False, upload_results=upload_results, reused_media=reused_media,
+            )
+            prepared_request.options[auxiliary] = uploaded[0].url
+        if not (len(prepared_request.videos) == 1 and youtube_reference(
+            prepared_request, prepared_request.videos[0].url
+        )):
+            prepared_request.videos = self._prepare_media_list(
+                prepared_request.videos,
+                allow_provider_assets=prepared_request.model_key == "seedance-2.5",
+                upload_results=upload_results,
+                reused_media=reused_media,
+            )
         prepared_request.audios = self._prepare_media_list(
             prepared_request.audios,
             upload_results=upload_results,
@@ -104,7 +117,13 @@ class RequestPreparationService:
 
     def ensure_submit_ready(self, request: NormalizedRequest) -> None:
         _require_supported_edit_roles(request)
+        if request.model_key in NANO_BANANA_3_MODELS:
+            _require_ready_validation(RequestValidator(self.registry).validate(request))
         invalid_media: List[str] = []
+        auxiliary = IMAGE_OPTIONS.get(request.model_key)
+        if auxiliary and request.options.get(auxiliary):
+            if not self.settings.is_trusted_uploaded_url(request.options[auxiliary]):
+                invalid_media.append(f"{auxiliary} requires a KIE-uploaded image.")
         for field_name, media_list in (
             ("images", request.images),
             ("videos", request.videos),
@@ -115,6 +134,8 @@ class RequestPreparationService:
                     invalid_media.append(
                         f"{field_name}[{index}] still points to local path {media.path!r}"
                     )
+                    continue
+                if field_name == "videos" and youtube_reference(request, media.url):
                     continue
                 if media.url and not (
                     self.settings.is_trusted_uploaded_url(media.url)

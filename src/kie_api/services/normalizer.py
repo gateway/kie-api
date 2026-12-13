@@ -10,6 +10,7 @@ from ..exceptions import RequestNormalizationError
 from ..models import AppliedDefault, MediaReference, NormalizedRequest, RawUserRequest
 from ..registry.loader import SpecRegistry
 from ..registry.models import ModelSpec
+from .nano_banana_3 import MODELS as NANO_BANANA_3_MODELS
 
 
 FAMILY_MODEL_ALIASES = {
@@ -34,6 +35,8 @@ class RequestNormalizer:
         spec = self._resolve_model_spec(raw_request)
         task_mode = self._resolve_task_mode(spec, raw_request)
         options = self._normalize_options(raw_request.options or {})
+        if spec.key in NANO_BANANA_3_MODELS:
+            options = {key: value for key, value in options.items() if value is not None}
         options, defaults_applied = self._apply_defaults(spec, options)
         prompt_policy = self._resolve_prompt_policy(raw_request, spec)
 
@@ -98,6 +101,8 @@ class RequestNormalizer:
         if len(spec.task_modes) == 1:
             return spec.task_modes[0]
 
+        if spec.key == "nano-banana-3":
+            return TaskMode.IMAGE_EDIT if raw_request.images or raw_request.videos else TaskMode.TEXT_TO_IMAGE
         if spec.key in {"nano-banana-pro", "nano-banana-2"}:
             return TaskMode.IMAGE_EDIT if raw_request.images else TaskMode.TEXT_TO_IMAGE
         if spec.key in SEEDANCE_MODEL_KEYS:

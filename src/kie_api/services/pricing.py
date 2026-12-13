@@ -9,6 +9,7 @@ from .. import _gpt_image_2_6 as gpt26
 from ..models import EstimatedCost, NormalizedRequest
 from ..registry.loader import load_latest_pricing_snapshot
 from ..registry.models import PricingRule, PricingSnapshot
+from .nano_banana_3 import LAYERS, MODELS as NANO_BANANA_3_MODELS, SEGMENT, UPSCALE
 
 SEEDANCE_MODEL_KEYS = {
     "seedance-2.0",
@@ -62,7 +63,12 @@ class PricingRegistry:
         rule = self.get_rule(model_key)
         if not rule:
             return []
-        return list(rule.option_dependent_fields)
+        fields = set(rule.option_dependent_fields)
+        if model_key == LAYERS:
+            fields.update(("layer_prompts", "num_layers"))
+        elif model_key == SEGMENT:
+            fields.add("objects")
+        return sorted(fields)
 
     def estimate(
         self,
@@ -82,6 +88,15 @@ class PricingRegistry:
 
     def _estimate(self, model_key: str, options: Dict[str, Any]) -> EstimatedCost:
         rule = self._rules.get(model_key)
+        missing_price = "Pricing is not yet defined for this model in the active snapshot."
+        if rule and model_key in NANO_BANANA_3_MODELS:
+            default_tier = "2K" if model_key == UPSCALE else "1K"
+            tier = _normalize_option_value(options.get("resolution", default_tier))
+            if tier not in rule.multipliers.get("resolution", {}):
+                missing_price = f"No price is available for {model_key} at resolution {tier}."
+                rule = None
+            else:
+                options = {"resolution": default_tier, **options}
         if not rule:
             return EstimatedCost(
                 model_key=model_key,
@@ -92,7 +107,7 @@ class PricingRegistry:
                 pricing_source_kind=self.snapshot.source_kind,
                 pricing_status="unknown",
                 assumptions=list(self.snapshot.notes),
-                notes=["Pricing is not yet defined for this model in the active snapshot."],
+                notes=[missing_price],
             )
 
         if rule.billing_unit == "million_tokens":
@@ -146,6 +161,29 @@ class PricingRegistry:
                 continue
             applied_adders_cost_usd[option_name] = cost_adder
             estimated_cost_usd = (estimated_cost_usd or 0.0) + cost_adder
+        notes = list(rule.notes)
+        if model_key in (LAYERS, SEGMENT):
+            count = 1
+            if model_key == SEGMENT:
+                objects = options.get("objects")
+                if isinstance(objects, list) and objects:
+                    count = len(objects)
+            else:
+                layers = options.get("layer_prompts")
+                requested = str(options.get("num_layers"))
+                if isinstance(layers, list) and layers:
+                    count = len(layers)
+                elif requested in {"3", "4", "5", "6"}:
+                    count = int(requested)
+                else:
+                    count = 6
+                    notes.append("Auto estimate assumes six layers. Actual count may differ.")
+            applied_multipliers["output_count"] = count
+            if estimated_credits is not None:
+                estimated_credits *= count
+            if estimated_cost_usd is not None:
+                estimated_cost_usd *= count
+
         has_numeric_estimate = estimated_credits is not None or estimated_cost_usd is not None
         is_authoritative = _is_authoritative_pricing(
             pricing_status=rule.pricing_status,
@@ -167,7 +205,7 @@ class PricingRegistry:
             applied_adders_credits=applied_adders_credits,
             applied_adders_cost_usd=applied_adders_cost_usd,
             assumptions=list(self.snapshot.notes),
-            notes=list(rule.notes),
+            notes=notes,
         )
 
 
