@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Helpers for downloading generated output assets."""
 
 from __future__ import annotations

@@ -38,9 +38,9 @@ def test_upload_client_normalizes_observed_live_stream_response() -> None:
             "msg": "File uploaded successfully",
             "data": {
                 "success": True,
-                "fileName": "2way-person1.jpg",
-                "filePath": "kieai/183531/images/user-uploads/2way-person1.jpg",
-                "downloadUrl": "https://tempfile.redpandaai.co/kieai/183531/images/user-uploads/2way-person1.jpg",
+                "fileName": "sample-image.jpg",
+                "filePath": "uploads/sample-account/images/user-uploads/sample-image.jpg",
+                "downloadUrl": "https://files.example.com/uploads/sample-account/images/user-uploads/sample-image.jpg",
                 "fileSize": 2352983,
                 "mimeType": "image/jpeg",
                 "uploadedAt": "2026-03-26T07:08:46.134Z",
@@ -48,9 +48,9 @@ def test_upload_client_normalizes_observed_live_stream_response() -> None:
         }
     )
 
-    assert result.file_name == "2way-person1.jpg"
-    assert result.file_path == "kieai/183531/images/user-uploads/2way-person1.jpg"
-    assert result.download_url.startswith("https://tempfile.redpandaai.co/")
+    assert result.file_name == "sample-image.jpg"
+    assert result.file_path == "uploads/sample-account/images/user-uploads/sample-image.jpg"
+    assert result.download_url.startswith("https://files.example.com/")
     assert result.content_length == 2352983
     assert result.uploaded_at == "2026-03-26T07:08:46.134Z"
 

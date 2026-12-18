@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Run artifact bundle helpers."""
 
 from .images import generate_image_derivatives

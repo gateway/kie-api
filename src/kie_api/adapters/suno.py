@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """KIE Suno adapter helpers for payload and status normalization."""
 
 from __future__ import annotations

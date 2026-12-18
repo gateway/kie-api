@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 — 2026-12-18
+
+- Clarify noncommercial licensing in the README and add source copyright pointers and agent guidance, preserving the existing license terms.
+- Replace an upload-response test sample with neutral filenames and generic mock identifiers.
+
+Nano Banana 3 support shipped in 0.3.0; this patch adds no model behavior.
+
 ## 0.3.0 — 2026-12-13
 
 - Update the README with all 28 model keys and a local cost example. The 0.2.0 Codex plugin now includes Nano Banana 3 guidance.

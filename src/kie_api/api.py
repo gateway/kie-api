@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Public convenience helpers for common package flows."""
 
 from __future__ import annotations

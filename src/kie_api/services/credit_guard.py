@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Backward-compatible wrapper around the dry-run preflight service."""
 
 from __future__ import annotations

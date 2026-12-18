@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Prompt enhancement framework with pluggable backends."""
 
 from __future__ import annotations

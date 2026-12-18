@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Callback parsing and future verification entry points."""
 
 from __future__ import annotations

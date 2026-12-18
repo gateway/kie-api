@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Validate normalized requests against explicit model specs."""
 
 from __future__ import annotations

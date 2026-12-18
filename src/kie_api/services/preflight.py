@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Dry-run preflight helpers for pricing and confirmation gating."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Load model specs, prompt profiles, and pricing snapshots from resources."""
 
 from __future__ import annotations

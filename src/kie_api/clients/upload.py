@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Upload helpers for KIE file APIs."""
 
 from __future__ import annotations

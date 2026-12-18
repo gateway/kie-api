@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Cross-field rules for the four Nano Banana 3 market contracts."""
 
 import mimetypes

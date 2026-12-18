@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Pricing registry backed by versioned snapshot resource files."""
 
 from __future__ import annotations

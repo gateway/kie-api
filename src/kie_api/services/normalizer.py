@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Normalize raw user requests into explicit model-aware requests."""
 
 from __future__ import annotations

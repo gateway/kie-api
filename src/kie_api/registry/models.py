@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Typed schema for model specs, prompt presets, and pricing resources."""
 
 from __future__ import annotations
