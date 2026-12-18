@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Task status helpers for KIE jobs."""
 
 from __future__ import annotations

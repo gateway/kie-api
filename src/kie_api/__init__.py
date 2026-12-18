@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Reusable KIE.AI integration toolkit."""
 
 from importlib.metadata import PackageNotFoundError, version
@@ -86,7 +87,7 @@ from .registry.loader import SpecRegistry, load_registry
 try:
     __version__ = version("kie-api")
 except PackageNotFoundError:  # pragma: no cover - editable import without metadata
-    __version__ = "0.3.0"
+    __version__ = "0.3.1"
 
 __all__ = [
     "AppliedDefault",

@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """KIE market adapter helpers for payload construction and response normalization."""
 
 from __future__ import annotations

@@ -1,8 +1,12 @@
 # kie-api
 
+**Noncommercial software.** Copyright 2026 Gateway. [PolyForm Noncommercial 1.0.0](LICENSE) permits noncommercial use, modification, and redistribution with the required notices and license terms. Commercial use requires separate permission. Contact [Gateway on X](https://x.com/gateway).
+
 Generate and edit images, create videos, and make music with [Kie.ai](https://kie.ai?ref=e7565cf24a7fad4586341a87eaf21e42) from Python. Check inputs and estimate credits locally before you submit a job.
 
-**New in [0.3.0](CHANGELOG.md)** — [Nano Banana 3](docs/NANO_BANANA_3.md) can generate images, split a scene into aligned PNG layers, cut out individual objects, and upscale to 8K.
+**[0.3.1](CHANGELOG.md) — December 18, 2026:** Clarify noncommercial licensing and source notices.
+
+**Available since 0.3.0** — [Nano Banana 3](docs/NANO_BANANA_3.md) can generate images, split a scene into aligned PNG layers, cut out individual objects, and upscale to 8K.
 
 ## Install
 

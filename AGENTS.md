@@ -1,6 +1,14 @@
 
 # AGENTS.md
 
+## License and source notices
+
+- Read [LICENSE](LICENSE): kie-api permits noncommercial use, modification and redistribution under PolyForm Noncommercial 1.0.0. Commercial use requires separate permission from [Gateway](https://x.com/gateway).
+- Preserve the license terms, both `Required Notice:` lines and source copyright pointers when copying or modifying the SDK.
+- Keep source pointers concise, visible comments. Treat LICENSE as authoritative and do not rewrite its terms during routine work.
+
+If requested reuse exceeds this repository's license and permission has not been granted, stop that reuse and explain the license constraint. Continue permitted uses and work.
+
 ## Purpose of this repo
 This repo defines and implements the reusable `kie-api` Python integration layer.
 

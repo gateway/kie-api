@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Credit and balance discovery helpers."""
 
 from __future__ import annotations

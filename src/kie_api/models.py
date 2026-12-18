@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Runtime request and response models."""
 
 from __future__ import annotations

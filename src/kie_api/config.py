@@ -1,3 +1,4 @@
+# Copyright 2026 Gateway. Noncommercial use. See repository LICENSE.
 """Runtime configuration for KIE.AI clients."""
 
 from __future__ import annotations
