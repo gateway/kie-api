@@ -661,7 +661,7 @@ def _build_kling_30_turbo_i2v_rule(
     )
 
 
-def _reference_video_rows(rows: List[PricingCatalogRow], spec: ModelSpec) -> List[PricingCatalogRow]:
+def _reference_video_rows(rows: list[PricingCatalogRow], spec: ModelSpec) -> list[PricingCatalogRow]:
     # Exact model identity prevents HappyWan/Prime contamination on their shared page.
     names = {spec.provider_model.lower(), spec.label.lower()}
     return [row for row in rows if (
@@ -672,9 +672,9 @@ def _reference_video_rows(rows: List[PricingCatalogRow], spec: ModelSpec) -> Lis
 
 
 def _build_reference_video_rule(
-    spec: ModelSpec, rows: List[PricingCatalogRow], *, observed_at: str,
-) -> Optional[PricingRule]:
-    candidates: Dict[str, List[PricingCatalogRow]] = {}
+    spec: ModelSpec, rows: list[PricingCatalogRow], *, observed_at: str,
+) -> PricingRule | None:
+    candidates: dict[str, list[PricingCatalogRow]] = {}
     for row in rows:
         label = row.model_description.lower()
         match = re.search(r"\b(480p|720p|1080p|4k)\b", label)
@@ -706,8 +706,8 @@ def _build_reference_video_rule(
         for name in tiers:
             candidates.setdefault(name, []).append(row)
 
-    rates: Dict[str, float] = {}
-    accepted: List[PricingCatalogRow] = []
+    rates: dict[str, float] = {}
+    accepted: list[PricingCatalogRow] = []
     notes = ["Input video seconds are billed separately. Automatic duration budgets maximum output length."]
     for tier, matches in sorted(candidates.items()):
         values = [r.credit_price for r in matches]

@@ -4,7 +4,11 @@ import pytest
 
 from kie_api import RawUserRequest, validate_request
 from kie_api.services.pricing import PricingRegistry
-from kie_api.services.pricing_refresh import PricingCatalogCapture, PricingCatalogRow, build_supported_model_snapshot
+from kie_api.services.pricing_refresh import (
+    PricingCatalogCapture,
+    PricingCatalogRow,
+    build_supported_model_snapshot,
+)
 
 
 def row(model, tier, credits, suffix="", usd=None, **overrides):

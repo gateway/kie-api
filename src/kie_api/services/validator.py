@@ -6,8 +6,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, List
 
-from .._video_models import FRAME_REFERENCE_MODELS, HAPPYWAN, REFERENCE_TASK_MODELS
 from .. import _gpt_image_2_6 as gpt26
+from .._video_models import FRAME_REFERENCE_MODELS, HAPPYWAN, REFERENCE_TASK_MODELS
 from ..enums import MediaRole, OptionType, TaskMode, ValidationState
 from ..models import (
     InvalidInput,
@@ -19,7 +19,6 @@ from ..models import (
 )
 from ..registry.loader import SpecRegistry
 from . import nano_banana_3
-
 
 
 class RequestValidator:

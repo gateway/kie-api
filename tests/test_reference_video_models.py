@@ -5,7 +5,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from kie_api import build_submission_payload, prepare_request_for_submission, validate_request
+from kie_api import (
+    build_submission_payload,
+    prepare_request_for_submission,
+    validate_request,
+)
 from kie_api.adapters.market import normalize_market_status_response
 from kie_api.clients.download import DownloadClient
 from kie_api.config import KieSettings
@@ -42,8 +46,10 @@ def test_text_contract(registry, key, provider, credits):
     assert PromptEnhancer(registry).resolve_context(request).resolved_preset_key.endswith("_t2v_v1")
     payload = build_submission_payload(request, registry)
     assert payload["model"] == provider
-    expected = dict(prompt="A sailboat", duration=4, aspect_ratio="adaptive", return_last_frame=False,
-                    nsfw_checker=True, output_format="mp4")
+    expected = {
+        "prompt": "A sailboat", "duration": 4, "aspect_ratio": "adaptive",
+        "return_last_frame": False, "nsfw_checker": True, "output_format": "mp4",
+    }
     if key == SEED:
         expected.update(resolution="720p", generate_audio=False, web_search=False)
     else:

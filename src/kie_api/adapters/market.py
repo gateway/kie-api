@@ -6,8 +6,8 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Optional
 
-from .._video_models import FRAME_REFERENCE_MODELS, REFERENCE_TASK_MODELS
 from .. import _gpt_image_2_6 as gpt26
+from .._video_models import FRAME_REFERENCE_MODELS, REFERENCE_TASK_MODELS
 from ..enums import JobState, MediaRole, TaskMode
 from ..exceptions import ProviderResponseError
 from ..models import (
@@ -18,8 +18,6 @@ from ..models import (
     UploadResult,
 )
 from ..registry.models import ModelSpec
-
-
 
 PROVIDER_STATUS_MAP = {
     "waiting": JobState.QUEUED,
