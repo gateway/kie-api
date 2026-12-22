@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional
 import httpx
 
 from .. import _gpt_image_2_6 as gpt26
+from .._video_models import REFERENCE_TASK_MODELS
 from ..adapters.market import (
     build_market_submission_payload,
     normalize_market_submission_response,
@@ -46,7 +47,7 @@ class SubmitClient(ManagedHttpClientMixin):
     def build_payload(self, request: NormalizedRequest) -> Dict[str, Any]:
         RequestPreparationService(self.registry, self.settings).ensure_submit_ready(request)
         spec = self.registry.get_model(request.model_key)
-        if request.model_key in gpt26.MODEL_KEYS:
+        if request.model_key in gpt26.MODEL_KEYS or request.model_key in REFERENCE_TASK_MODELS:
             validation = RequestValidator(self.registry).validate(request)
             if validation.state in {ValidationState.INVALID, ValidationState.NEEDS_INPUT}:
                 details = validation.errors + [item.message for item in validation.missing_inputs]

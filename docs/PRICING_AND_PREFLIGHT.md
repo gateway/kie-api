@@ -10,9 +10,11 @@ Versioned pricing snapshots live under:
 
 Current default snapshot:
 
-- `src/kie_api/resources/pricing/2026-11-10_gpt_image_2_6_market_page.yaml`
+- `src/kie_api/resources/pricing/2026-12-22_site_pricing_page.yaml`
 
-The snapshot adds GPT Image 2.6's published token rates and carries forward earlier rules with their observation dates. GPT Image 2.5 still uses its observed 6/10/16 credit rates at 1K/2K/4K; the four prior 1K smoke runs observed 6 credits each. See the [GPT Image 2.5 evidence](GPT_IMAGE_2_5.md).
+The snapshot adds Seedance 2.6, HappyWan and HappyWan Prime per-second rates and carries forward earlier rules with their observation dates. See [video model pricing](REFERENCE_VIDEO.md#pricing) for separate input/output and HDR tiers. GPT Image 2.6 retains its published token rates. GPT Image 2.5 still uses its observed 6/10/16 credit rates at 1K/2K/4K; the four prior 1K smoke runs observed 6 credits each. See the [GPT Image 2.5 evidence](GPT_IMAGE_2_5.md).
+
+Seedance 2.6, HappyWan and HappyWan Prime refresh from current public catalog rows. Model identity, resolution, video direction and HDR tiers are matched separately. Conflicting rates, invalid numbers and unavailable tiers remain unpriced; historical rates for these three models are not silently carried forward. Requests with reference video need both output and input tiers for a numeric total. USD estimates are omitted when accepted rows lack a consistent observed conversion from credits. Refresh needs no credentials, uploads or generation calls.
 
 ## Important honesty rule
 

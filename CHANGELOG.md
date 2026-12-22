@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — 2026-12-22
+
+- Add Seedance 2.6, HappyWan and HappyWan Prime specs and prompt profiles using existing SDK request and task APIs.
+- Validate frame/reference modes, editing, extension, durations and Prime 4K/HDR constraints.
+- Estimate separate input/output video charges and refresh all three models from public per-second pricing rows, leaving unavailable tiers unpriced.
+- Keep existing model contracts unchanged. See [model guidance](docs/REFERENCE_VIDEO.md) for defaults and verification limits.
+
+Verification: previously approved 720p four-image smoke tests succeeded for all three; charged 399, 120 and 168 credits respectively. Downloads and artifacts were verified. No new paid runs were submitted for this release preparation.
+
 ## 0.3.1 — 2026-12-18
 
 - Clarify noncommercial licensing in the README and add source copyright pointers and agent guidance, preserving the existing license terms.

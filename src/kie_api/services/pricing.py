@@ -6,18 +6,13 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, List, Optional
 
+from .._video_models import FRAME_REFERENCE_MODELS, HAPPYWAN, REFERENCE_TASK_MODELS
 from .. import _gpt_image_2_6 as gpt26
 from ..models import EstimatedCost, NormalizedRequest
 from ..registry.loader import load_latest_pricing_snapshot
 from ..registry.models import PricingRule, PricingSnapshot
 from .nano_banana_3 import LAYERS, MODELS as NANO_BANANA_3_MODELS, SEGMENT, UPSCALE
 
-SEEDANCE_MODEL_KEYS = {
-    "seedance-2.0",
-    "seedance-2.0-fast",
-    "seedance-2.0-mini",
-    "seedance-2.5",
-}
 
 # KIE's square-image calculator at https://kie.ai/gpt-image-2-6 (2026-11-16).
 _GPT26_SQUARE_OUTPUT_TOKENS = {
@@ -65,6 +60,10 @@ class PricingRegistry:
         if not rule:
             return []
         fields = set(rule.option_dependent_fields)
+        if model_key in REFERENCE_TASK_MODELS:
+            fields = {"resolution", "duration"}
+            if model_key == "happywan-prime":
+                fields.add("dynamic_range")
         if model_key == LAYERS:
             fields.update(("layer_prompts", "num_layers"))
         elif model_key == SEGMENT:
@@ -82,14 +81,48 @@ class PricingRegistry:
         options = dict(request.options)
         options.update(_derive_request_pricing_options(request))
         estimate = self._estimate(request.model_key, options)
+        if request.model_key in REFERENCE_TASK_MODELS and request.videos and estimate.has_numeric_estimate:
+            seconds = [video.duration_seconds for video in request.videos]
+            known = [s for s in seconds if s is not None and math.isfinite(s) and s > 0]
+            if len(known) == len(seconds):
+                input_seconds = math.ceil(sum(known))
+            else:
+                input_seconds = 45 if request.model_key in HAPPYWAN else 30
+                estimate.notes.append(f"Missing video metadata. Budgeted {input_seconds} input seconds.")
+            # Prime has different input and output rates, even at the same resolution.
+            input_cost = self._estimate(request.model_key, {**options, "duration": input_seconds}, input_rate=True)
+            if not input_cost.has_numeric_estimate:
+                return input_cost
+            if estimate.estimated_credits is not None and input_cost.estimated_credits is not None:
+                estimate.applied_adders_credits["reference_video"] = input_cost.estimated_credits
+                estimate.estimated_credits += input_cost.estimated_credits
+            if estimate.estimated_cost_usd is None or input_cost.estimated_cost_usd is None:
+                estimate.estimated_cost_usd = None
+            else:
+                estimate.applied_adders_cost_usd["reference_video"] = input_cost.estimated_cost_usd
+                estimate.estimated_cost_usd += input_cost.estimated_cost_usd
         if request.model_key in gpt26.MODEL_KEYS and estimate.billing_unit == "million_tokens":
             rule = self._rules[request.model_key]
             return _estimate_gpt26_static_image(request, estimate, rule)
         return estimate
 
-    def _estimate(self, model_key: str, options: Dict[str, Any]) -> EstimatedCost:
+    def _estimate(self, model_key: str, options: Dict[str, Any], *, input_rate: bool = False) -> EstimatedCost:
         rule = self._rules.get(model_key)
         missing_price = "Pricing is not yet defined for this model in the active snapshot."
+        if rule and model_key in REFERENCE_TASK_MODELS:
+            tier = _normalize_option_value(options.get("resolution", "1080P" if model_key in HAPPYWAN else "720p"))
+            if options.get("dynamic_range") == "hdr":
+                tier += "_hdr"
+            if input_rate or (model_key == "seedance-2.6" and options.get("has_video_input")):
+                tier += "_input"
+            duration = options.get("duration", -1)
+            duration_multiplier = rule.multipliers.get("duration", {}).get(str(duration))
+            if duration_multiplier is None:
+                duration_multiplier = _second_billing_duration_multiplier(rule, "duration", duration)
+            if tier not in rule.multipliers.get("pricing_variant", {}) or duration_multiplier is None:
+                missing_price = f"No price available for {model_key} at {tier} with duration {duration}."
+                rule = None
+            options = {"duration": -1, **options, "pricing_variant": tier}
         if rule and model_key in NANO_BANANA_3_MODELS:
             default_tier = "2K" if model_key == UPSCALE else "1K"
             tier = _normalize_option_value(options.get("resolution", default_tier))
@@ -294,7 +327,9 @@ def _derive_request_pricing_options(request: NormalizedRequest) -> Dict[str, Any
         sound = _normalize_option_value(request.options.get("sound", True))
         derived["pricing_variant"] = f"{resolution}_{sound}"
 
-    if request.model_key in SEEDANCE_MODEL_KEYS:
+    if request.model_key in REFERENCE_TASK_MODELS:
+        derived["has_video_input"] = bool(request.videos)
+    elif request.model_key in FRAME_REFERENCE_MODELS:
         resolution = _normalize_option_value(request.options.get("resolution") or "720p")
         has_video_input = bool(request.videos)
         derived["pricing_variant"] = (

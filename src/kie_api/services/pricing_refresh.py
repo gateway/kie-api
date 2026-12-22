@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from datetime import date
 from typing import Any, Dict, List, Optional, Set
@@ -11,6 +12,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
+from .._video_models import REFERENCE_TASK_MODELS
 from .. import _gpt_image_2_6 as gpt26
 from ..registry.loader import SpecRegistry, load_latest_pricing_snapshot, load_registry
 from ..registry.models import ModelSpec
@@ -311,6 +313,15 @@ def build_supported_model_snapshot(
             )
         )
 
+    for key in sorted(REFERENCE_TASK_MODELS & resolved_registry.model_specs.keys()):
+        spec = resolved_registry.get_model(key)
+        model_rows = _reference_video_rows(capture.rows, spec)
+        rule = _build_reference_video_rule(spec, model_rows, observed_at=released)
+        if rule:
+            rules.append(rule)
+            _mark_rows_used(used_rows, model_rows)
+        else:
+            notes.append(f"No usable current per-second pricing rows for {key}; no historical rates carried forward.")
     token_model_keys = gpt26.MODEL_KEYS & resolved_registry.model_specs.keys()
     if token_model_keys:
         # The market banner provides these rates; the generic resolution rows
@@ -648,6 +659,85 @@ def _build_kling_30_turbo_i2v_rule(
         rows=rows,
         observed_at=observed_at,
     )
+
+
+def _reference_video_rows(rows: List[PricingCatalogRow], spec: ModelSpec) -> List[PricingCatalogRow]:
+    # Exact model identity prevents HappyWan/Prime contamination on their shared page.
+    names = {spec.provider_model.lower(), spec.label.lower()}
+    return [row for row in rows if (
+        row.interface_type.lower() == "video"
+        and row.model_description.split(",")[0].strip().lower() in names
+        and _anchor_model_value(row.anchor) in (None, spec.provider_model)
+    )]
+
+
+def _build_reference_video_rule(
+    spec: ModelSpec, rows: List[PricingCatalogRow], *, observed_at: str,
+) -> Optional[PricingRule]:
+    candidates: Dict[str, List[PricingCatalogRow]] = {}
+    for row in rows:
+        label = row.model_description.lower()
+        match = re.search(r"\b(480p|720p|1080p|4k)\b", label)
+        if not match or (row.credit_unit or "").lower().strip() != "per second":
+            continue
+        tier = match.group(1)
+        if tier not in {str(v).lower() for v in spec.options["resolution"].allowed}:
+            continue
+        if "hdr" in label:
+            if spec.key != "happywan-prime" or tier != "4k":
+                continue
+            tier += "_hdr"
+        if spec.key == "seedance-2.6":
+            if "with video" in label:
+                tiers = [tier + "_input"]
+            elif "no video" in label:
+                tiers = [tier]
+            else:
+                continue
+        elif spec.key == "happywan-prime":
+            if "input video" in label:
+                tiers = [tier + "_input"]
+            elif "output video" in label:
+                tiers = [tier]
+            else:
+                continue
+        else:
+            tiers = [tier, tier + "_input"]
+        for name in tiers:
+            candidates.setdefault(name, []).append(row)
+
+    rates: Dict[str, float] = {}
+    accepted: List[PricingCatalogRow] = []
+    notes = ["Input video seconds are billed separately. Automatic duration budgets maximum output length."]
+    for tier, matches in sorted(candidates.items()):
+        values = [r.credit_price for r in matches]
+        if any(v is None or not math.isfinite(v) or v <= 0 for v in values) or len(set(values)) != 1:
+            notes.append(f"Missing, invalid or conflicting credit rates for {tier}; tier left unpriced.")
+            continue
+        rates[tier] = values[0]
+        accepted.extend(matches)
+    if not rates:
+        return None
+    # Shared multipliers can express USD only if every accepted row has the same conversion.
+    conversions = [r.usd_price / r.credit_price if r.usd_price is not None
+                   and math.isfinite(r.usd_price) and r.usd_price > 0 else None for r in accepted]
+    conversion = conversions[0]
+    if conversion is None or any(v is None or not math.isclose(v, conversion) for v in conversions):
+        conversion = None
+        notes.append("USD pricing is incomplete or inconsistent; only credits are estimated.")
+    expected = {str(v).lower() for v in spec.options["resolution"].allowed}
+    if spec.key == "happywan-prime":
+        expected.add("4k_hdr")
+    expected |= {tier + "_input" for tier in list(expected)}
+    if expected - rates.keys():
+        notes.append("Unpriced tiers: " + ", ".join(sorted(expected - rates.keys())) + ".")
+    return _with_row_provenance(PricingRule(
+        model_key=spec.key, pricing_status="observed_site_pricing", billing_unit="second",
+        provider=accepted[0].provider, interface_type="video", anchor_url=accepted[0].anchor,
+        base_credits=1.0, base_cost_usd=conversion,
+        multipliers={"duration": {"-1": 30.0 if spec.key == "seedance-2.6" else 45.0},
+                     "pricing_variant": rates}, notes=notes,
+    ), rows=accepted, observed_at=observed_at)
 
 
 def _build_seedance_2_rule(

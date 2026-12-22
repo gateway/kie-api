@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple, Union
 from urllib.parse import urlparse
 
+from .._video_models import REFERENCE_TASK_MODELS, SEEDANCE_ASSETS
 from .. import _gpt_image_2_6 as gpt26
 from ..config import KieSettings
 from ..enums import MediaType, ValidationState
@@ -48,7 +49,9 @@ class RequestPreparationService:
     def prepare(self, request: ReadyRequest) -> PreparedRequest:
         normalized = self._resolve_ready_request(request)
         # Normalized and caller-supplied ready requests also reach this boundary.
-        if normalized.model_key in (gpt26.MODEL_KEYS | NANO_BANANA_3_MODELS) and not isinstance(request, RawUserRequest):
+        if not isinstance(request, RawUserRequest) and normalized.model_key in (
+            gpt26.MODEL_KEYS | NANO_BANANA_3_MODELS | REFERENCE_TASK_MODELS
+        ):
             normalized = _require_ready_validation(RequestValidator(self.registry).validate(normalized))
         _require_supported_edit_roles(normalized)
         prepared_request = normalized.model_copy(deep=True)
@@ -65,7 +68,7 @@ class RequestPreparationService:
             prepared_request.images,
             upload_results=upload_results,
             reused_media=reused_media,
-            allow_provider_assets=prepared_request.model_key == "seedance-2.5",
+            allow_provider_assets=prepared_request.model_key in SEEDANCE_ASSETS,
         )
         auxiliary = IMAGE_OPTIONS.get(prepared_request.model_key)
         if auxiliary and prepared_request.options.get(auxiliary):
@@ -81,7 +84,7 @@ class RequestPreparationService:
         )):
             prepared_request.videos = self._prepare_media_list(
                 prepared_request.videos,
-                allow_provider_assets=prepared_request.model_key == "seedance-2.5",
+                allow_provider_assets=prepared_request.model_key in SEEDANCE_ASSETS,
                 upload_results=upload_results,
                 reused_media=reused_media,
             )
@@ -89,7 +92,7 @@ class RequestPreparationService:
             prepared_request.audios,
             upload_results=upload_results,
             reused_media=reused_media,
-            allow_provider_assets=prepared_request.model_key == "seedance-2.5",
+            allow_provider_assets=prepared_request.model_key in SEEDANCE_ASSETS,
         )
 
         prepared_request.debug = {
@@ -141,7 +144,7 @@ class RequestPreparationService:
                 if media.url and not (
                     self.settings.is_trusted_uploaded_url(media.url)
                     or (
-                        request.model_key == "seedance-2.5"
+                        request.model_key in SEEDANCE_ASSETS
                         and _is_provider_asset_url(media.url)
                     )
                 ):

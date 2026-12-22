@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Optional
 
+from .._video_models import FRAME_REFERENCE_MODELS, REFERENCE_TASK_MODELS
 from .. import _gpt_image_2_6 as gpt26
 from ..enums import JobState, MediaRole, TaskMode
 from ..exceptions import ProviderResponseError
@@ -18,12 +19,6 @@ from ..models import (
 )
 from ..registry.models import ModelSpec
 
-SEEDANCE_MODEL_KEYS = {
-    "seedance-2.0",
-    "seedance-2.0-fast",
-    "seedance-2.0-mini",
-    "seedance-2.5",
-}
 
 
 PROVIDER_STATUS_MAP = {
@@ -58,10 +53,12 @@ def build_market_submission_payload(request: NormalizedRequest, spec: ModelSpec)
     input_payload: Dict[str, Any] = {}
 
     resolved_prompt = request.final_prompt_used or request.prompt
+    if request.model_key in REFERENCE_TASK_MODELS and not (resolved_prompt or "").strip():
+        resolved_prompt = None
     if resolved_prompt:
         input_payload["prompt"] = resolved_prompt
 
-    if request.model_key in SEEDANCE_MODEL_KEYS:
+    if request.model_key in FRAME_REFERENCE_MODELS:
         first_frame = _first_media_url(request.images, MediaRole.FIRST_FRAME)
         last_frame = _first_media_url(request.images, MediaRole.LAST_FRAME)
         reference_images = _media_urls(request.images, MediaRole.REFERENCE)
