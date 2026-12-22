@@ -1,0 +1,17 @@
+key: happywan_first_frame_v1
+label: HappyWan First Frame Prompt Enhancer v1
+version: v1
+applies_to_models:
+- happywan
+- happywan-prime
+applies_to_task_modes:
+- reference_to_video
+applies_to_input_patterns:
+- single_image
+variables:
+- user_prompt
+- first_frame_present
+rules:
+- Preserve the first-frame composition and subject continuity.
+- Describe motion that grows naturally out of the supplied starting frame.
+- Do not refer to multimodal reference tokens unless they are actually present.

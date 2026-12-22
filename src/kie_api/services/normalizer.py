@@ -6,6 +6,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Dict, List, Tuple
 
+from .._video_models import FRAME_REFERENCE_MODELS, REFERENCE_TASK_MODELS
 from ..enums import MediaRole, PromptPolicy, TaskMode
 from ..exceptions import RequestNormalizationError
 from ..models import AppliedDefault, MediaReference, NormalizedRequest, RawUserRequest
@@ -17,12 +18,6 @@ from .nano_banana_3 import MODELS as NANO_BANANA_3_MODELS
 FAMILY_MODEL_ALIASES = {
     "kling-2.6": {"with_image": "kling-2.6-i2v", "without_image": "kling-2.6-t2v"},
     "kling-3.0": {"with_image": "kling-3.0-i2v", "without_image": "kling-3.0-t2v"},
-}
-SEEDANCE_MODEL_KEYS = {
-    "seedance-2.0",
-    "seedance-2.0-fast",
-    "seedance-2.0-mini",
-    "seedance-2.5",
 }
 
 
@@ -36,7 +31,7 @@ class RequestNormalizer:
         spec = self._resolve_model_spec(raw_request)
         task_mode = self._resolve_task_mode(spec, raw_request)
         options = self._normalize_options(raw_request.options or {})
-        if spec.key in NANO_BANANA_3_MODELS:
+        if spec.key in NANO_BANANA_3_MODELS or spec.key in REFERENCE_TASK_MODELS:
             options = {key: value for key, value in options.items() if value is not None}
         options, defaults_applied = self._apply_defaults(spec, options)
         prompt_policy = self._resolve_prompt_policy(raw_request, spec)
@@ -106,7 +101,7 @@ class RequestNormalizer:
             return TaskMode.IMAGE_EDIT if raw_request.images or raw_request.videos else TaskMode.TEXT_TO_IMAGE
         if spec.key in {"nano-banana-pro", "nano-banana-2"}:
             return TaskMode.IMAGE_EDIT if raw_request.images else TaskMode.TEXT_TO_IMAGE
-        if spec.key in SEEDANCE_MODEL_KEYS:
+        if spec.key in FRAME_REFERENCE_MODELS:
             if _seedance_has_reference_media(raw_request):
                 return TaskMode.REFERENCE_TO_VIDEO
             if _seedance_frame_images(raw_request.images):

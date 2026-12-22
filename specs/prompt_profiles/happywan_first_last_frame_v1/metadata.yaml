@@ -1,0 +1,16 @@
+key: happywan_first_last_frame_v1
+label: HappyWan First+Last Frame Prompt Enhancer v1
+version: v1
+applies_to_models:
+- happywan
+- happywan-prime
+applies_to_task_modes:
+- reference_to_video
+applies_to_input_patterns:
+- first_last_frames
+variables:
+- user_prompt
+- first_frame_present
+- last_frame_present
+rules:
+- Respect each supplied endpoint and preserve continuity.

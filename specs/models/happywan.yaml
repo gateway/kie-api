@@ -1,0 +1,200 @@
+key: happywan
+label: HappyWan
+family: market
+provider_model: happywan/video
+task_modes:
+- text_to_video
+- reference_to_video
+inputs:
+  image:
+    required_min: 0
+    required_max: 50
+  video:
+    required_min: 0
+    required_max: 10
+  audio:
+    required_min: 0
+    required_max: 10
+input_constraints:
+  image_formats:
+  - jpg
+  - jpeg
+  - png
+  - bmp
+  - webp
+  - heic
+  - heif
+  - tiff
+  - gif
+  image_max_mb: 30
+  image_min_dimension_px: 240
+  image_max_dimension_px: 8000
+  image_aspect_ratio_min: 0.125
+  image_aspect_ratio_max: 8
+  video_formats:
+  - mp4
+  - mov
+  video_max_mb: 100
+  video_duration_min_seconds: 2
+  video_duration_max_seconds: 45
+  video_total_duration_max_seconds: 45
+  audio_formats:
+  - wav
+  - mp3
+  audio_max_mb: 15
+  audio_duration_min_seconds: 2
+  audio_duration_max_seconds: 45
+  audio_total_duration_max_seconds: 45
+options:
+  return_last_frame:
+    type: bool
+    default: false
+  resolution:
+    type: enum
+    allowed:
+    - 480P
+    - 720P
+    - 1080P
+    default: 1080P
+    value_aliases:
+      480p: 480P
+      720p: 720P
+      1080p: 1080P
+  aspect_ratio:
+    type: enum
+    allowed:
+    - '1:1'
+    - '4:3'
+    - '3:4'
+    - '16:9'
+    - '9:16'
+    - '21:9'
+    - adaptive
+    default: adaptive
+  duration:
+    type: int_range
+    allowed:
+    - -1
+    min: 2
+    max: 45
+    required: true
+    label: Duration
+    help_text: Choose 2 through 45 seconds or -1 for automatic duration.
+    ui_group: generation
+    ui_order: 10
+    default: -1
+  output_format:
+    type: enum
+    allowed:
+    - mp4
+    - mov
+    default: mp4
+  nsfw_checker:
+    type: bool
+    default: true
+    label: NSFW checker
+    ui_group: generation
+    ui_order: 90
+    advanced: true
+  reference_task_type:
+    type: enum
+    allowed:
+    - auto
+    - reference
+    - edit
+    - extend
+    default: auto
+  audio:
+    type: bool
+    default: true
+prompt:
+  required: false
+  max_chars: 20000
+  enhancement_supported: true
+  enhancement_default_policy: ask
+  default_profile_key: happywan_t2v_v1
+  default_profile_keys_by_input_pattern:
+    prompt_only: happywan_t2v_v1
+    single_image: happywan_first_frame_v1
+    first_last_frames: happywan_first_last_frame_v1
+    multimodal_reference: happywan_multimodal_reference_v1
+defaults: {}
+transport:
+  endpoint_family: market
+  create_path: /api/v1/jobs/createTask
+  status_path: /api/v1/jobs/recordInfo
+  callback_supported: true
+verification:
+  verified_from:
+  - live_page_api_surface
+  - docs_kie_secondary
+  verified_on: '2026-12-22'
+  verification_notes:
+  - https://kie.ai/happywan
+  - https://docs.kie.ai/market/happywan/video.md
+  - Prompt optional with media. Either endpoint frame may be supplied alone. References use Image1, Video1 and Audio1.
+  - The SDK enables the checker by default. Pricing uses the public market banner and includes input video seconds.
+  field_provenance:
+    key: inferred
+    label: inferred
+    family: inferred
+    provider_model: verified_docs
+    task_modes: verified_docs
+    inputs.image.required_min: inferred
+    inputs.image.required_max: verified_docs
+    inputs.video.required_min: inferred
+    inputs.video.required_max: verified_docs
+    inputs.audio.required_min: inferred
+    inputs.audio.required_max: verified_docs
+    prompt.required: inferred
+    prompt.max_chars: verified_docs
+    prompt.enhancement_supported: inferred
+    prompt.enhancement_default_policy: inferred
+    prompt.default_profile_key: inferred
+    prompt.default_profile_keys_by_input_pattern: inferred
+    defaults: inferred
+    transport.endpoint_family: inferred
+    transport.create_path: verified_docs
+    transport.status_path: verified_docs
+    transport.callback_supported: verified_docs
+    input_constraints.image_formats: verified_docs
+    input_constraints.image_max_mb: verified_docs
+    input_constraints.image_min_dimension_px: verified_docs
+    input_constraints.image_max_dimension_px: verified_docs
+    input_constraints.image_aspect_ratio_min: verified_docs
+    input_constraints.image_aspect_ratio_max: verified_docs
+    input_constraints.video_formats: verified_docs
+    input_constraints.video_max_mb: verified_docs
+    input_constraints.video_duration_min_seconds: verified_docs
+    input_constraints.video_duration_max_seconds: verified_docs
+    input_constraints.video_total_duration_max_seconds: verified_docs
+    input_constraints.audio_formats: verified_docs
+    input_constraints.audio_max_mb: verified_docs
+    input_constraints.audio_duration_min_seconds: verified_docs
+    input_constraints.audio_duration_max_seconds: verified_docs
+    input_constraints.audio_total_duration_max_seconds: verified_docs
+    options.return_last_frame.type: verified_docs
+    options.return_last_frame.default: verified_docs
+    options.resolution.type: verified_docs
+    options.resolution.allowed: verified_docs
+    options.resolution.default: verified_docs
+    options.resolution.value_aliases: inferred
+    options.aspect_ratio.type: verified_docs
+    options.aspect_ratio.allowed: verified_docs
+    options.aspect_ratio.default: verified_docs
+    options.duration.type: verified_docs
+    options.duration.allowed: verified_docs
+    options.duration.min: verified_docs
+    options.duration.max: verified_docs
+    options.duration.required: inferred
+    options.duration.default: verified_docs
+    options.output_format.type: verified_docs
+    options.output_format.allowed: verified_docs
+    options.output_format.default: verified_docs
+    options.nsfw_checker.type: verified_docs
+    options.nsfw_checker.default: inferred
+    options.reference_task_type.type: verified_docs
+    options.reference_task_type.allowed: verified_docs
+    options.reference_task_type.default: verified_docs
+    options.audio.type: verified_docs
+    options.audio.default: verified_docs

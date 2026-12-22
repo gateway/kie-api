@@ -4,7 +4,7 @@
 
 Generate and edit images, create videos, and make music with [Kie.ai](https://kie.ai?ref=e7565cf24a7fad4586341a87eaf21e42) from Python. Check inputs and estimate credits locally before you submit a job.
 
-**[0.3.1](CHANGELOG.md) — December 18, 2026:** Clarify noncommercial licensing and source notices.
+**[0.4.0](CHANGELOG.md) — December 22, 2026:** Add Seedance 2.6, HappyWan and HappyWan Prime with current per-second pricing refresh.
 
 **Available since 0.3.0** — [Nano Banana 3](docs/NANO_BANANA_3.md) can generate images, split a scene into aligned PNG layers, cut out individual objects, and upscale to 8K.
 
@@ -64,7 +64,7 @@ For this example, the first URL is the background. The remaining URLs are transp
 
 ## Supported models
 
-The SDK includes 28 model keys. Pass a key from the tables below as `model_key`. The [model cards](specs/models) list the inputs, options, and limits for each key.
+The SDK includes 31 model keys. Pass a key from the tables below as `model_key`. The [model cards](specs/models) list the inputs, options, and limits for each key.
 
 ### Images
 
@@ -87,6 +87,7 @@ The SDK includes 28 model keys. Pass a key from the tables below as `model_key`.
 | Create video from text | `kling-2.6-t2v`, `kling-3.0-t2v` |
 | Animate an image | `kling-2.6-i2v`, `kling-3.0-i2v`, `kling-3.0-turbo-i2v` |
 | Transfer motion from a reference video | `kling-2.6-motion`, `kling-3.0-motion` |
+| [Generate, edit, or extend a video](docs/REFERENCE_VIDEO.md) | `seedance-2.6`, `happywan`, `happywan-prime` |
 | Create video from text, frames, or reference media | `seedance-2.5`, `seedance-2.0`, `seedance-2.0-fast`, `seedance-2.0-mini` |
 | Generate music with Suno | `suno-generate-music` |
 

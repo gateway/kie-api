@@ -698,13 +698,13 @@ def test_build_supported_model_snapshot_maps_live_pricing_rows() -> None:
     assert any("2026-09-17 06:00 UTC" in note for note in rules["seedance-2.5"].notes)
     assert rules["suno-generate-music"].pricing_status == "unknown"
     assert rules["suno-generate-music"].interface_type == "music"
-    # This historical fixture predates GPT Image 2.5 and 2.6.
+    # This historical fixture predates GPT Image 2.5/2.6, HappyWan and Seedance 2.6.
     assert snapshot.missing_model_keys == sorted(
         f"gpt-image-2-{minor}-{flavor}-{mode}"
         for minor in (5, 6)
         for flavor in ("flare", "sunburst")
         for mode in ("text-to-image", "image-to-image")
-    )
+    ) + ["happywan", "happywan-prime", "seedance-2.6"]
     assert rules["nano-banana-3-upscale"].base_credits == 6
     assert rules["nano-banana-3-layer-decomposition"].multipliers["resolution"]["8k"] == 4.5
     assert len(rules["nano-banana-3"].source_row_labels) == 4

@@ -1,0 +1,18 @@
+key: happywan_t2v_v1
+label: HappyWan Text to Video Prompt Enhancer v1
+version: v1
+applies_to_models:
+- happywan
+- happywan-prime
+applies_to_task_modes:
+- text_to_video
+applies_to_input_patterns:
+- prompt_only
+variables:
+- user_prompt
+- duration
+rules:
+- Preserve the user's core scene and motion intent.
+- Expand the prompt into concise cinematic video direction without inventing unsupported
+  media references.
+- Keep the final wording compatible with a single text-to-video request.

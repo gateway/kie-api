@@ -7,6 +7,7 @@ from copy import deepcopy
 from typing import Any, List
 
 from .. import _gpt_image_2_6 as gpt26
+from .._video_models import FRAME_REFERENCE_MODELS, HAPPYWAN, REFERENCE_TASK_MODELS
 from ..enums import MediaRole, OptionType, TaskMode, ValidationState
 from ..models import (
     InvalidInput,
@@ -18,13 +19,6 @@ from ..models import (
 )
 from ..registry.loader import SpecRegistry
 from . import nano_banana_3
-
-SEEDANCE_MODEL_KEYS = {
-    "seedance-2.0",
-    "seedance-2.0-fast",
-    "seedance-2.0-mini",
-    "seedance-2.5",
-}
 
 
 class RequestValidator:
@@ -56,7 +50,9 @@ class RequestValidator:
                 )
             )
 
-        if spec.prompt.required and not (request.prompt or "").strip():
+        effective_prompt = (request.final_prompt_used or request.prompt) if spec.key in REFERENCE_TASK_MODELS else request.prompt
+        needs_text = spec.key in HAPPYWAN and not (request.images or request.videos or request.audios)
+        if (spec.prompt.required or needs_text) and not (effective_prompt or "").strip():
             if not (
                 request.model_key in {"kling-3.0-t2v", "kling-3.0-i2v"}
                 and normalized.options.get("multi_shots") is True
@@ -64,8 +60,8 @@ class RequestValidator:
                 missing_inputs.append(
                     MissingInput(field="prompt", message="A prompt is required for this model.")
                 )
-        if (request.prompt or "").strip():
-            prompt_length = len(request.prompt or "")
+        if (effective_prompt or "").strip():
+            prompt_length = len(effective_prompt or "")
             if spec.prompt.min_chars is not None and prompt_length < spec.prompt.min_chars:
                 impossible_inputs.append(
                     InvalidInput(
@@ -158,7 +154,8 @@ class RequestValidator:
                     )
                 )
 
-        if request.model_key in SEEDANCE_MODEL_KEYS:
+        if request.model_key in FRAME_REFERENCE_MODELS:
+            check_durations = spec.key == "seedance-2.5" or spec.key in REFERENCE_TASK_MODELS
             seedance_label = spec.label
             max_reference_images = spec.inputs["image"].required_max
             max_reference_videos = spec.inputs["video"].required_max
@@ -177,23 +174,86 @@ class RequestValidator:
             reference_audios = _media_with_role(normalized.audios, MediaRole.REFERENCE)
             has_reference_media = bool(reference_images or reference_videos or reference_audios)
             has_frame_mode = bool(first_frame_images or last_frame_images)
-            unlabeled_media = [
-                item
-                for collection in (normalized.images, normalized.videos, normalized.audios)
-                for item in collection
-                if item.role is None
-            ]
 
-            if unlabeled_media:
+            if spec.key in REFERENCE_TASK_MODELS:
+                options = normalized.options
+                task_field = "reference_task_type" if spec.key in HAPPYWAN else "omni_reference_task_type"
+                task = options.get(task_field)
+                ratio = options.get("aspect_ratio")
+                invalid = self._invalid_option
+                if normalized.multi_prompt:
+                    impossible_inputs.append(invalid(
+                        "multi_prompt", "unsupported_option", f"{spec.label} takes a single prompt.", None
+                    ))
+                if task is not None and not has_reference_media and (
+                    spec.key == "seedance-2.6" or task != "auto"
+                ):
+                    impossible_inputs.append(invalid(
+                        task_field, "references_required", f"{task_field} requires reference media.", task
+                    ))
+                if task in ("edit", "extend"):
+                    if not reference_videos:
+                        impossible_inputs.append(invalid(
+                            task_field, "video_required", f"{task} requires a reference video.", task
+                        ))
+                    if ratio != "adaptive":
+                        impossible_inputs.append(invalid(
+                            "aspect_ratio", "adaptive_required", f"{task} requires adaptive aspect ratio.", ratio
+                        ))
+                    if task == "edit" and options.get("duration") != -1:
+                        impossible_inputs.append(invalid(
+                            "duration", "auto_duration_required", "Editing requires duration -1.", options.get("duration")
+                        ))
+
+                video_min = 4 if spec.key == "seedance-2.6" and task == "edit" else constraints.video_duration_min_seconds
+                for field, items, minimum, maximum in (
+                    ("videos", reference_videos, video_min, constraints.video_duration_max_seconds),
+                    ("audios", reference_audios, constraints.audio_duration_min_seconds, constraints.audio_duration_max_seconds),
+                ):
+                    for item in items:
+                        seconds = item.duration_seconds
+                        if seconds is not None and not minimum <= seconds <= maximum:
+                            impossible_inputs.append(invalid(
+                                field, "invalid_reference_duration",
+                                f"Each reference in {field} must be {minimum} to {maximum} seconds.", seconds
+                            ))
+
+                if spec.key == "happywan-prime":
+                    is_4k = options.get("resolution") == "4K"
+                    if options.get("dynamic_range") == "hdr" and not is_4k:
+                        impossible_inputs.append(invalid(
+                            "dynamic_range", "hdr_requires_4k", "HDR requires 4K.", "hdr"
+                        ))
+                    if is_4k and options.get("output_format") != "mp4":
+                        impossible_inputs.append(invalid(
+                            "output_format", "mp4_required", "4K requires MP4.", options.get("output_format")
+                        ))
+                    if ratio in ("UHD", "DCI") and (not is_4k or has_frame_mode):
+                        impossible_inputs.append(invalid(
+                            "aspect_ratio", "invalid_4k_ratio", "UHD and DCI require 4K without frame inputs.", ratio
+                        ))
+
+                invalid_roles = [
+                    item for item in normalized.images
+                    if item.role not in (MediaRole.FIRST_FRAME, MediaRole.LAST_FRAME, MediaRole.REFERENCE)
+                ] + [item for item in normalized.videos + normalized.audios if item.role != MediaRole.REFERENCE]
+
+            else:
+                invalid_roles = [
+                    item for item in normalized.images + normalized.videos + normalized.audios
+                    if item.role is None
+                ]
+
+            if invalid_roles:
                 impossible_inputs.append(
                     InvalidInput(
                         field="media",
                         code="seedance_media_role_required",
                         message=(
-                            f"{seedance_label} media inputs must declare a role of "
-                            "first_frame, last_frame, or reference."
+                            f"{seedance_label} images require first_frame, last_frame, or reference. "
+                            "Video and audio require reference."
                         ),
-                        received=[item.model_dump() for item in unlabeled_media],
+                        received=[item.model_dump() for item in invalid_roles],
                     )
                 )
 
@@ -244,7 +304,7 @@ class RequestValidator:
                     )
                 )
 
-            if last_frame_images and not first_frame_images:
+            if last_frame_images and not first_frame_images and spec.key not in HAPPYWAN:
                 impossible_inputs.append(
                     InvalidInput(
                         field="images",
@@ -335,7 +395,7 @@ class RequestValidator:
                 )
 
             if (
-                request.model_key == "seedance-2.5"
+                check_durations
                 and reference_videos
                 and video_total_duration is None
             ):
@@ -351,7 +411,7 @@ class RequestValidator:
                 )
 
             audio_total_duration = _sum_known_media_durations(reference_audios)
-            if request.model_key == "seedance-2.5":
+            if check_durations:
                 if (
                     audio_total_duration is not None
                     and audio_total_duration_limit is not None
@@ -381,7 +441,7 @@ class RequestValidator:
                 )
 
             if (
-                request.model_key == "seedance-2.5"
+                check_durations
                 and reference_audios
                 and audio_total_duration is None
             ):
@@ -649,11 +709,11 @@ class RequestValidator:
 
         for option_name in normalized.options:
             if option_name not in spec.options and spec.key not in nano_banana_3.MODELS:
-                if is_gpt26:
+                if is_gpt26 or spec.key in REFERENCE_TASK_MODELS:
                     impossible_inputs.append(self._invalid_option(
                         option_name,
                         "unsupported_option",
-                        f"GPT Image 2.6 does not support option '{option_name}'.",
+                        f"{spec.label} does not support option '{option_name}'.",
                         normalized.options[option_name],
                     ))
                     continue

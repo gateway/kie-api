@@ -7,6 +7,7 @@ import re
 from copy import deepcopy
 from typing import Callable, Optional
 
+from .._video_models import HAPPYWAN
 from .. import _gpt_image_2_6 as gpt26
 from ..enums import MediaRole, PromptInputPattern, PromptPolicy, PromptResolutionSource, TaskMode
 from ..exceptions import PromptTemplateRenderError
@@ -247,6 +248,7 @@ def _build_template_context(
         "reference_video_count": str(len(reference_videos)),
         "reference_audio_count": str(len(reference_audios)),
         "reference_asset_guide": _build_reference_asset_guide(
+            happywan=request.model_key in HAPPYWAN,
             reference_images=reference_images,
             reference_videos=reference_videos,
             reference_audios=reference_audios,
@@ -298,6 +300,7 @@ def _media_with_role(media_list, role: MediaRole):
 
 def _build_reference_asset_guide(
     *,
+    happywan=False,
     reference_images,
     reference_videos,
     reference_audios,
@@ -306,17 +309,17 @@ def _build_reference_asset_guide(
 
     for index, item in enumerate(reference_images, start=1):
         lines.append(
-            f"@image{index} -> reference image {index}"
+            f"{'Image' if happywan else '@image'}{index} -> reference image {index}"
             + (f" ({item.filename})" if item.filename else "")
         )
     for index, item in enumerate(reference_videos, start=1):
         lines.append(
-            f"@video{index} -> reference video {index}"
+            f"{'Video' if happywan else '@video'}{index} -> reference video {index}"
             + (f" ({item.filename})" if item.filename else "")
         )
     for index, item in enumerate(reference_audios, start=1):
         lines.append(
-            f"@audio{index} -> reference audio {index}"
+            f"{'Audio' if happywan else '@audio'}{index} -> reference audio {index}"
             + (f" ({item.filename})" if item.filename else "")
         )
 

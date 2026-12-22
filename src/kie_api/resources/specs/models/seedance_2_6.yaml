@@ -1,0 +1,204 @@
+key: seedance-2.6
+label: Seedance 2.6
+family: market
+provider_model: bytedance/seedance-2-6
+task_modes:
+- text_to_video
+- reference_to_video
+inputs:
+  image:
+    required_min: 0
+    required_max: 30
+  video:
+    required_min: 0
+    required_max: 10
+  audio:
+    required_min: 0
+    required_max: 10
+input_constraints:
+  image_formats:
+  - jpg
+  - jpeg
+  - png
+  - webp
+  image_max_mb: 30
+  image_min_dimension_px: 300
+  image_max_dimension_px: 6000
+  image_aspect_ratio_min: 0.4
+  image_aspect_ratio_max: 2.5
+  video_formats:
+  - mp4
+  - mov
+  - mkv
+  video_max_mb: 200
+  video_duration_min_seconds: 2
+  video_duration_max_seconds: 30
+  video_total_duration_max_seconds: 30
+  video_fps_min: 24
+  video_fps_max: 60
+  audio_formats:
+  - wav
+  - mp3
+  - aac
+  - ogg
+  audio_max_mb: 15
+  audio_duration_min_seconds: 2
+  audio_duration_max_seconds: 30
+  audio_total_duration_max_seconds: 30
+options:
+  return_last_frame:
+    type: bool
+    default: false
+  generate_audio:
+    type: bool
+    default: false
+  resolution:
+    type: enum
+    allowed:
+    - 720p
+    - 1080p
+    - 4k
+    default: 720p
+    value_aliases:
+      720P: 720p
+      1080P: 1080p
+      4K: 4k
+  aspect_ratio:
+    type: enum
+    allowed:
+    - '1:1'
+    - '4:3'
+    - '3:4'
+    - '16:9'
+    - '9:16'
+    - '21:9'
+    - adaptive
+    default: adaptive
+  duration:
+    type: int_range
+    allowed:
+    - -1
+    min: 4
+    max: 30
+    required: true
+    label: Duration
+    help_text: Video length in seconds. Choose 4 through 30, or -1 for provider-selected automatic duration.
+    ui_group: generation
+    ui_order: 10
+  output_format:
+    type: enum
+    allowed:
+    - mp4
+    - mov
+    default: mp4
+  web_search:
+    type: bool
+    default: false
+  nsfw_checker:
+    type: bool
+    default: true
+    label: NSFW checker
+    ui_group: generation
+    ui_order: 90
+    advanced: true
+  omni_reference_task_type:
+    type: enum
+    allowed:
+    - auto
+    - reference
+    - edit
+    - extend
+prompt:
+  required: true
+  max_chars: 20480
+  enhancement_supported: true
+  enhancement_default_policy: ask
+  default_profile_key: seedance_2_0_t2v_v1
+  default_profile_keys_by_input_pattern:
+    prompt_only: seedance_2_0_t2v_v1
+    single_image: seedance_2_0_first_frame_v1
+    first_last_frames: seedance_2_0_first_last_frame_v1
+    multimodal_reference: seedance_2_0_multimodal_reference_v1
+defaults: {}
+transport:
+  endpoint_family: market
+  create_path: /api/v1/jobs/createTask
+  status_path: /api/v1/jobs/recordInfo
+  callback_supported: true
+verification:
+  verified_from:
+  - live_page_api_surface
+  - docs_kie_secondary
+  verified_on: '2026-12-22'
+  verification_notes:
+  - https://kie.ai/seedance-2-6
+  - https://docs.kie.ai/market/bytedance/seedance-2-6.md
+  - Keep the SDK explicit duration and muted audio defaults from 2.5. Use lowercase 4k on the wire. Frame URLs and
+    references accept asset:// IDs. GIF is listed separately for frames.
+  - The SDK enables the checker by default. Pricing uses the public market banner and includes input video seconds.
+  field_provenance:
+    key: inferred
+    label: inferred
+    family: inferred
+    provider_model: verified_docs
+    task_modes: verified_docs
+    inputs.image.required_min: inferred
+    inputs.image.required_max: verified_docs
+    inputs.video.required_min: inferred
+    inputs.video.required_max: verified_docs
+    inputs.audio.required_min: inferred
+    inputs.audio.required_max: verified_docs
+    prompt.required: inferred
+    prompt.max_chars: verified_docs
+    prompt.enhancement_supported: inferred
+    prompt.enhancement_default_policy: inferred
+    prompt.default_profile_key: inferred
+    prompt.default_profile_keys_by_input_pattern: inferred
+    defaults: inferred
+    transport.endpoint_family: inferred
+    transport.create_path: verified_docs
+    transport.status_path: verified_docs
+    transport.callback_supported: verified_docs
+    input_constraints.image_formats: verified_docs
+    input_constraints.image_max_mb: verified_docs
+    input_constraints.image_min_dimension_px: verified_docs
+    input_constraints.image_max_dimension_px: verified_docs
+    input_constraints.image_aspect_ratio_min: verified_docs
+    input_constraints.image_aspect_ratio_max: verified_docs
+    input_constraints.video_formats: verified_docs
+    input_constraints.video_max_mb: verified_docs
+    input_constraints.video_duration_min_seconds: verified_docs
+    input_constraints.video_duration_max_seconds: verified_docs
+    input_constraints.video_total_duration_max_seconds: verified_docs
+    input_constraints.video_fps_min: verified_docs
+    input_constraints.video_fps_max: verified_docs
+    input_constraints.audio_formats: verified_docs
+    input_constraints.audio_max_mb: verified_docs
+    input_constraints.audio_duration_min_seconds: verified_docs
+    input_constraints.audio_duration_max_seconds: verified_docs
+    input_constraints.audio_total_duration_max_seconds: verified_docs
+    options.return_last_frame.type: verified_docs
+    options.return_last_frame.default: verified_docs
+    options.generate_audio.type: verified_docs
+    options.generate_audio.default: inferred
+    options.resolution.type: verified_docs
+    options.resolution.allowed: verified_docs
+    options.resolution.default: verified_docs
+    options.resolution.value_aliases: inferred
+    options.aspect_ratio.type: verified_docs
+    options.aspect_ratio.allowed: verified_docs
+    options.aspect_ratio.default: verified_docs
+    options.duration.type: verified_docs
+    options.duration.allowed: verified_docs
+    options.duration.min: verified_docs
+    options.duration.max: verified_docs
+    options.duration.required: inferred
+    options.output_format.type: verified_docs
+    options.output_format.allowed: verified_docs
+    options.output_format.default: verified_docs
+    options.web_search.type: verified_docs
+    options.web_search.default: inferred
+    options.nsfw_checker.type: verified_docs
+    options.nsfw_checker.default: inferred
+    options.omni_reference_task_type.type: verified_docs
+    options.omni_reference_task_type.allowed: verified_docs
